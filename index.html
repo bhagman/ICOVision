@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<!--
+Project: ICOVision
+Description: Extract and view all images bundled within Icon (.ico) files.
+Author: Brett Hagman
+Created: 2026-03-29
+Notes:
+----
+Generated using Gemini Chat - Fast, Canvas mode
+Generation time: 3.50 minutes
+Prompt count: 2
+Prompts:
+1. "create a web tool that will allow you to view all the images in an uploaded ico file."
+2. "Make the tool have a light/dark mode"
+----
+-->
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICO Vision - Icon Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .dark .glass {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .drop-zone {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .drop-zone.drag-over {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+            transform: scale(1.01);
+        }
+
+        .dark .drop-zone.drag-over {
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+
+        .image-card {
+            transition: transform 0.2s;
+        }
+
+        .image-card:hover {
+            transform: translateY(-4px);
+        }
+
+        /* Checkboard background for transparency visibility */
+        .checkboard {
+            background-image: linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+                              linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+                              linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        .dark .checkboard {
+            background-image: linear-gradient(45deg, #334155 25%, transparent 25%),
+                              linear-gradient(-45deg, #334155 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #334155 75%),
+                              linear-gradient(-45deg, transparent 75%, #334155 75%);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+
+    <div class="max-w-5xl mx-auto">
+        <!-- Header & Theme Toggle -->
+        <header class="flex flex-col items-center mb-10 relative">
+            <button id="themeToggle" class="absolute right-0 top-0 p-3 rounded-full glass hover:scale-110 transition-transform" aria-label="Toggle Theme">
+                <!-- Sun Icon -->
+                <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-yellow-500 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
+                </svg>
+                <!-- Moon Icon -->
+                <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-slate-700 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+                </svg>
+            </button>
+
+            <h1 class="text-4xl font-extrabold text-slate-900 dark:text-white mb-2">ICO Vision</h1>
+            <p class="text-slate-600 dark:text-slate-400">Extract and view all images bundled within your Icon (.ico) files.</p>
+        </header>
+
+        <!-- Upload Area -->
+        <div id="dropZone" class="drop-zone glass border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-12 text-center cursor-pointer mb-10">
+            <div class="flex flex-col items-center">
+                <div class="w-16 h-16 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-8 h-8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                    </svg>
+                </div>
+                <h2 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Drop your .ico file here</h2>
+                <p class="text-slate-500 dark:text-slate-400 mt-1">or click to browse your computer</p>
+                <input type="file" id="fileInput" accept=".ico" class="hidden">
+            </div>
+        </div>
+
+        <!-- Notification Area -->
+        <div id="statusMessage" class="hidden mb-6 p-4 rounded-xl text-center font-medium"></div>
+
+        <!-- Results Area -->
+        <div id="results" class="hidden">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold text-slate-800 dark:text-slate-100" id="fileNameLabel">File Contents</h3>
+                <span id="imageCountLabel" class="bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-3 py-1 rounded-full text-sm font-medium">0 Images Found</span>
+            </div>
+
+            <div id="imageGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Cards will be injected here -->
+            </div>
+        </div>
+
+        <!-- Initial Empty State -->
+        <div id="emptyState" class="text-center py-20 opacity-40">
+            <p class="italic">No file loaded</p>
+        </div>
+    </div>
+
+    <script>
+        // Theme Management
+        const themeToggle = document.getElementById('themeToggle');
+        const html = document.documentElement;
+
+        // Load saved theme
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            html.classList.add('dark');
+        } else {
+            html.classList.remove('dark');
+        }
+
+        themeToggle.addEventListener('click', () => {
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        });
+
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const results = document.getElementById('results');
+        const imageGrid = document.getElementById('imageGrid');
+        const emptyState = document.getElementById('emptyState');
+        const statusMessage = document.getElementById('statusMessage');
+        const fileNameLabel = document.getElementById('fileNameLabel');
+        const imageCountLabel = document.getElementById('imageCountLabel');
+
+        // Drag and drop handlers
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) handleFile(files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleFile(e.target.files[0]);
+        });
+
+        function showMessage(text, type = 'info') {
+            statusMessage.textContent = text;
+            statusMessage.className = `p-4 rounded-xl text-center font-medium mb-6 ${
+                type === 'error' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+            }`;
+            statusMessage.classList.remove('hidden');
+        }
+
+        async function handleFile(file) {
+            if (!file.name.toLowerCase().endsWith('.ico')) {
+                showMessage('Please select a valid .ico file.', 'error');
+                return;
+            }
+
+            statusMessage.classList.add('hidden');
+            imageGrid.innerHTML = '';
+
+            try {
+                const buffer = await file.arrayBuffer();
+                const view = new DataView(buffer);
+
+                if (view.getUint16(0, true) !== 0 || view.getUint16(2, true) !== 1) {
+                    throw new Error("Invalid ICO file header.");
+                }
+
+                const count = view.getUint16(4, true);
+                fileNameLabel.textContent = file.name;
+                imageCountLabel.textContent = `${count} Image${count === 1 ? '' : 's'} Found`;
+
+                for (let i = 0; i < count; i++) {
+                    const offset = 6 + (i * 16);
+                    const width = view.getUint8(offset) || 256;
+                    const height = view.getUint8(offset + 1) || 256;
+                    const colors = view.getUint8(offset + 2);
+                    const bpp = view.getUint16(offset + 6, true);
+                    const size = view.getUint32(offset + 8, true);
+                    const dataOffset = view.getUint32(offset + 12, true);
+
+                    const imageData = buffer.slice(dataOffset, dataOffset + size);
+                    processIconImage(imageData, width, height, bpp, i);
+                }
+
+                emptyState.classList.add('hidden');
+                results.classList.remove('hidden');
+
+            } catch (err) {
+                console.error(err);
+                showMessage(`Error reading file: ${err.message}`, 'error');
+            }
+        }
+
+        function processIconImage(data, width, height, bpp, index) {
+            const blob = new Blob([data], { type: 'image/png' });
+            const url = URL.createObjectURL(blob);
+
+            const card = document.createElement('div');
+            card.className = 'image-card glass rounded-2xl p-4 flex flex-col items-center shadow-sm';
+
+            card.innerHTML = `
+                <div class="checkboard w-full h-48 rounded-xl flex items-center justify-center overflow-hidden mb-4 border border-slate-200 dark:border-slate-800">
+                    <img src="${url}" alt="Icon ${index}" class="max-w-full max-h-full object-contain" onerror="this.src='https://placehold.co/${width}x${height}?text=Legacy+Format'">
+                </div>
+                <div class="w-full">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-sm font-bold text-slate-700 dark:text-slate-200">${width} × ${height} px</span>
+                        <span class="text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded">${bpp || '?'}-bit</span>
+                    </div>
+                    <button onclick="downloadImage('${url}', 'icon_${width}x${height}_${index}.png')"
+                            class="w-full py-2 bg-slate-900 dark:bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-slate-800 dark:hover:bg-blue-500 transition-colors flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M7.5 12l4.5 4.5m0 0l4.5-4.5M12 16.5V3" />
+                        </svg>
+                        Download
+                    </button>
+                </div>
+            `;
+
+            imageGrid.appendChild(card);
+        }
+
+        function downloadImage(url, filename) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
